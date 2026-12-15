@@ -1,52 +1,59 @@
-# Automated Vehicle Data Lookup | Data & Process Automation
+# Automated Vehicle Data Lookup
 
-A functional, Windows-tested automation solution for vehicle data retrieval using Excel, PowerShell, Supabase and REST API integration.
+**Data & Process Automation** · Excel · PowerShell · Supabase · REST API
 
-## From registration numbers to an Excel table
+I built a Windows-tested Excel workflow that looks up **up to 100 vehicle registrations in one batch**. Users start with a list of registration numbers and get a table of vehicle details in the same workbook.
 
-Looking up a list of vehicles by hand means switching between a spreadsheet and a lookup service, then copying each result back into the right row. I built a workflow that lets the user stay in Excel and process up to **100 registration numbers** in one batch.
+![Example workflow showing four input rows, three unique registrations, one API request and three vehicle records](assets/batch-example.svg)
 
-### A sample run
+## The problem I set out to solve
 
-**4 input rows → 3 unique registrations → 1 batch request**
+A manual lookup requires switching from Excel to a vehicle data service, searching for a registration and copying the details back to the correct row. A duplicate registration can mean doing the same work twice.
 
-| Excel input | Normalized value | Action |
+I kept Excel as the interface so users can work in a familiar spreadsheet. PowerShell handles the repetitive steps, from cleaning the input to writing the results back into columns.
+
+## A worked example
+
+Imagine a workbook with four entries in this order.
+
+`DEMO01` · `DEMO02` · `DEMO01` · `DEMO03`
+
+The third entry repeats the first. The script sends each unique registration once in a single request. In this example, all three return a match.
+
+| Registration | Make and model | Model year | Vehicle identification number (VIN) |
+| :--- | :--- | ---: | :--- |
+| DEMO01 | Northline City | 2022 | SAMPLE-VIN-001 |
+| DEMO02 | Fjord Estate | 2024 | SAMPLE-VIN-002 |
+| DEMO03 | Summit Cargo | 2021 | SAMPLE-VIN-003 |
+
+*All records are fictional. The example illustrates the workflow using synthetic data.*
+
+## Engineering decisions
+
+| Design choice | How it works | Why it matters |
 | --- | --- | --- |
-| `DEMO01` | DEMO01 | Include |
-| `DEMO02` | DEMO02 | Include |
-| `DEMO01` | DEMO01 | Skip duplicate |
-| `DEMO03` | DEMO03 | Include |
+| Keep Excel as the interface | PowerShell reads and writes workbook cells through Windows COM. | Users can review results without transferring data between applications. |
+| Clean the list before sending it | The script standardizes registrations and removes duplicates before building the batch. | Repeated entries only appear once in the request. |
+| Separate authentication from lookup | Supabase Auth manages sign-in and token refresh. | The script can authenticate without storing passwords in its source code. |
+| Map the response to columns | PowerShell parses the REST API’s JSON response and writes each field to a consistent column. | Users can sort and compare vehicles directly in Excel. |
 
-The repeated entry is removed before the request. The user can then review vehicle details side by side in Excel.
-
-| Registration | VIN | Make and model | Year |
-| --- | --- | --- | ---: |
-| DEMO01 | SAMPLE-VIN-001 | Northline City | 2022 |
-| DEMO02 | SAMPLE-VIN-002 | Fjord Estate | 2024 |
-| DEMO03 | SAMPLE-VIN-003 | Summit Cargo | 2021 |
-
-*All sample values are fictional. The tables illustrate the workflow and contain no live service responses.*
-
-## How the components work together
+## System architecture
 
 ```mermaid
-flowchart TD
-    A["Excel input"] --> B["PowerShell cleans the list and removes duplicates"]
-    B --> C["Supabase Auth verifies access"]
-    C --> D["REST API receives one batch"]
-    D --> E["PowerShell reads the JSON response"]
-    E --> F["Excel displays structured results"]
+sequenceDiagram
+    participant E as Excel
+    participant P as PowerShell
+    participant S as Supabase Auth
+    participant V as Vehicle API
+    E->>P: Registration numbers
+    P->>P: Normalize and deduplicate
+    P->>S: Authenticate
+    S-->>P: Access token
+    P->>V: Authorized batch request
+    V-->>P: Vehicle details (JSON)
+    P->>E: Write structured results
 ```
 
-| Skill | Application |
-| --- | --- |
-| Process automation | Replace repeated searches and manual copying with a batch workflow |
-| Data preparation | Standardize registration numbers and remove duplicates before submission |
-| API integration | Authenticate requests, handle JSON responses and manage errors |
-| Excel automation | Read and write workbook data through Windows COM |
+---
 
-## What changes for the user
-
-In the example, four spreadsheet rows require three distinct lookups. The script submits them together, so the user can focus on reviewing the result. Actual time savings depend on batch size and service response time.
-
-This portfolio page documents the design. It contains no production code, credentials, live records or access to the lookup service.
+**Portfolio scope** · This case study presents the workflow and design decisions. The implementation, credentials and live vehicle data remain private.
