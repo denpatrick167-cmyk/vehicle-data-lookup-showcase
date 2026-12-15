@@ -2,9 +2,9 @@
 
 **Data & Process Automation** · Excel · PowerShell · Supabase · REST API
 
-I built a Windows-tested Excel workflow that looks up **up to 100 vehicle registrations in one batch**. Users start with a list of registration numbers and get a table of vehicle details in the same workbook.
+I designed an Excel workflow for Windows to process **up to 1,000 vehicle registrations per run**. Users can submit a full list and review vehicle details in the same workbook.
 
-![Example workflow showing four input rows, three unique registrations, one API request and three vehicle records](assets/batch-example.svg)
+![Illustrative run with 1,000 rows, 40 duplicates, 960 unique registrations and 960 matches](assets/batch-example.svg)
 
 ## The problem I set out to solve
 
@@ -12,13 +12,13 @@ A manual lookup requires switching from Excel to a vehicle data service, searchi
 
 I kept Excel as the interface so users can work in a familiar spreadsheet. PowerShell handles the repetitive steps, from cleaning the input to writing the results back into columns.
 
-## A worked example
+## A 1,000-row fleet example
 
-Imagine a workbook with four entries in this order.
+With a limit of 100 rows, a user would have to split this list into ten runs. The 1,000-row version lets the user submit the entire list in one run.
 
-`DEMO01` · `DEMO02` · `DEMO01` · `DEMO03`
+In this fictional example, 40 rows repeat registrations already on the list. After removing those duplicates, PowerShell looks up **960 distinct registrations**. Assuming each returns a match, the results sheet contains 960 vehicle records.
 
-The third entry repeats the first. The script sends each unique registration once in a single request. In this example, all three return a match.
+### Preview of the results sheet
 
 | Registration | Make and model | Model year | Vehicle identification number (VIN) |
 | :--- | :--- | ---: | :--- |
@@ -26,14 +26,14 @@ The third entry repeats the first. The script sends each unique registration onc
 | DEMO02 | Fjord Estate | 2024 | SAMPLE-VIN-002 |
 | DEMO03 | Summit Cargo | 2021 | SAMPLE-VIN-003 |
 
-*All records are fictional. The example illustrates the workflow using synthetic data.*
+*All records are fictional. The figures illustrate an example workload and do not represent a performance test.*
 
 ## Engineering decisions
 
 | Design choice | How it works | Why it matters |
 | --- | --- | --- |
 | Keep Excel as the interface | PowerShell reads and writes workbook cells through Windows COM. | Users can review results without transferring data between applications. |
-| Clean the list before sending it | The script standardizes registrations and removes duplicates before building the batch. | Repeated entries only appear once in the request. |
+| Clean the list before sending it | The script standardizes registrations and removes duplicates before lookup. | Each registration appears once on the lookup list. |
 | Separate authentication from lookup | Supabase Auth manages sign-in and token refresh. | The script can authenticate without storing passwords in its source code. |
 | Map the response to columns | PowerShell parses the REST API’s JSON response and writes each field to a consistent column. | Users can sort and compare vehicles directly in Excel. |
 
@@ -49,7 +49,7 @@ sequenceDiagram
     P->>P: Normalize and deduplicate
     P->>S: Authenticate
     S-->>P: Access token
-    P->>V: Authorized batch request
+    P->>V: Look up unique registrations
     V-->>P: Vehicle details (JSON)
     P->>E: Write structured results
 ```
